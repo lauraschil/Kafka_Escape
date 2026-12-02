@@ -101,7 +101,14 @@ const rcode=i=>code(norm(S.name)+'|'+i+'|'+Math.min(3,wrongs(i).length),4);
 const sum=body=>{const b=body.replace(/\s+/g,'');return code('A'+b,4)+'-'+code('B'+b,4)};
 const VIEWN={start:'Start',plan:'Raumplan',door:'Letzte Tür',vor:'Vorzimmer',waage:'Beweis-Waage',urteil:'Urteil',out:'Schreibaufgabe'};
 const where=()=>/^r\d$/.test(S.view)?'Raum '+(+S.view[1]+1):(VIEWN[S.view]||S.view);
-const full=i=>[1,2,3].filter(n=>v(`r${i}b${n}z`).trim().length>=8&&v(`r${i}b${n}d`).trim().length>=8).length;
+const zOk=t=>/[„“”"»«]/.test(t)&&/S\.\s*\d/.test(t)&&/Z\.\s*\d/.test(t);
+const dOk=t=>t.trim().split(/\s+/).filter(w=>/[A-Za-zÄÖÜäöüß]/.test(w)).length>=6;
+const bOk=(i,n)=>zOk(v(`r${i}b${n}z`))&&dOk(v(`r${i}b${n}d`));
+const full=i=>[1,2,3].filter(n=>bOk(i,n)).length;
+const missing=i=>{const m=[];[1,2,3].forEach(n=>{const z=v(`r${i}b${n}z`),d=v(`r${i}b${n}d`);
+ if(!zOk(z))m.push(`Beweis ${n} – Zitat: in Anführungszeichen und mit Seite und Zeile, z. B. „…“ (S. 5, Z. 3 f.)`);
+ if(!dOk(d))m.push(`Beweis ${n} – Deutung: mindestens ein ganzer Satz (6 Wörter)`)});return m};
+const lockHint=i=>{const m=missing(i);return m.length?'Das Schloss lässt sich erst öffnen, wenn alle drei Beweise vollständig sind. Es fehlt noch:<br>'+m.map(x=>'· '+esc(x)).join('<br>'):''};
 const einord=i=>{const c={Strafe:0,Befreiung:0,beides:0};[1,2,3].forEach(n=>{const e=v(`r${i}b${n}e`);if(e in c)c[e]++});return c};
 const lockLine=i=>{const t=tries(i);if(!t.length)return S.done.includes(i)?'geöffnet':'noch nicht versucht';const w=wrongs(i).length;return t.map(x=>(H(x[0])===ROOMS[i].h?'✓ ':'✗ ')+x[0]).join(' → ')+` (${w} Fehlversuch${w===1?'':'e'})`};
 const roomTime=i=>{const r=S.log.rt[i];return !r?'–':r[1]?mins(r[0],r[1]):'seit '+hm(r[0])};
@@ -132,8 +139,8 @@ function plan(){
  <rect x="230" y="14" width="180" height="12" fill="#9fb6c4"/><text x="320" y="44" text-anchor="middle" font-size="13" fill="#c9d4ce" font-family="Inter">Fenster</text>
  <rect x="440" y="318" width="150" height="6" fill="#c98a2b"/>${st}
  <text x="30" y="410" font-size="13" fill="#c9d4ce" font-family="Inter">Tippen Sie auf eine offene Station. Beginnen Sie am Bett.</text></svg>`}
-function evid(i){return [1,2,3].map(n=>{const k=`r${i}b${n}`;return `<div class="ev"><h3>Beweis ${n}</h3>${fld(k+'z','Zitat mit Seite und Zeile',2)}${fld(k+'d','Deutung: Was bedeutet das für Gregor?',2)}${radio(k+'e',['Strafe','Befreiung','beides'],'spricht für:')}</div>`}).join('')}
-const ready=i=>[1,2,3].every(n=>v(`r${i}b${n}z`).trim().length>=8&&v(`r${i}b${n}d`).trim().length>=8);
+function evid(i){return [1,2,3].map(n=>{const k=`r${i}b${n}`;return `<div class="ev"><h3>Beweis ${n}</h3>${fld(k+'z','Zitat mit Seite und Zeile, z. B. „…“ (S. 5, Z. 3 f.)',2)}${fld(k+'d','Deutung: Was bedeutet das für Gregor? (ganzer Satz)',2)}${radio(k+'e',['Strafe','Befreiung','beides'],'spricht für:')}</div>`}).join('')}
+const ready=i=>full(i)===3;
 const V={
  gate:()=>`<div class="fade"><p class="mut small">Ein Escape-Game zu Kafkas „Die Verwandlung“, Kapitel I</p><h1>Eingeschlossen</h1><div class="card" style="max-width:420px"><label for="gpin">Zugangs-PIN (von Ihrer Lehrkraft)</label><input type="password" inputmode="numeric" id="gpin" autocomplete="off"><div class="row"><button class="pri" id="gbtn">Eintreten</button></div><p class="msg bad" id="gm"></p></div></div>`,
  start:()=>`<div class="fade"><p class="mut small">Ein Escape-Game zu Kafkas „Die Verwandlung“, Kapitel I</p><h1>Eingeschlossen</h1>
@@ -141,7 +148,7 @@ const V={
  <div class="card"><p>So endet für Gregor der erste Morgen nach der Verwandlung. Jetzt sitzen Sie in seinem Zimmer fest. Fünf Stationen sind mit einem Schloss gesichert. Wer alle Schlösser öffnet, erhält fünf Buchstaben – sie ergeben das Lösungswort für die letzte Tür.</p>
  <p><b>Leitfrage:</b> Ist die Verwandlung für Gregor eher eine Strafe oder eher eine Befreiung?</p>
  <div class="box"><b>Wichtig:</b> Am Ende schreiben Sie einen Text. Was Sie in den Räumen sichern, ist Ihr Material dafür. Wer nur durchklickt, hat am Ende nichts zum Schreiben.</div>
- <h3>Spielregeln</h3><ol><li>Sie arbeiten allein mit Ihrer Textausgabe (Hamburger Leseheft).</li><li>Lesen Sie in jedem Raum die Fundorte und sichern Sie drei Beweise: Zitat mit Seite und Zeile, Ihre Deutung und Ihre Einordnung.</li><li>Erst wenn alle drei Beweise eingetragen sind, lässt sich das Schloss öffnen. Eine falsche Antwort führt zu einem Tipp.</li><li>Ihre Buchstaben erscheinen oben in der Leiste.</li><li>Hinter der letzten Tür prüfen Sie doppeldeutige Beweise, wiegen Ihre Beweise ab und notieren Ihr Urteil.</li><li>Ihre Eingaben bleiben nur in diesem Browser auf diesem Gerät gespeichert. Am Ende kopieren Sie alles und geben es ab.</li><li>Ihre Lehrkraft kann auf diesem Gerät sehen, wie weit Sie sind, welche Antworten Sie an den Schlössern gewählt und welche Hilfekarten Sie geöffnet haben. Das steht auch in Ihrer Abgabe.</li></ol>
+ <h3>Spielregeln</h3><ol><li>Sie arbeiten allein mit Ihrer Textausgabe (Hamburger Leseheft).</li><li>Lesen Sie in jedem Raum die Fundorte und sichern Sie drei Beweise: Zitat mit Seite und Zeile, Ihre Deutung und Ihre Einordnung.</li><li>Erst wenn alle drei Beweise vollständig sind, lässt sich das Schloss öffnen: das Zitat in Anführungszeichen mit Seite und Zeile, die Deutung als ganzer Satz. Eine falsche Antwort führt zu einem Tipp.</li><li>Ihre Buchstaben erscheinen oben in der Leiste.</li><li>Hinter der letzten Tür prüfen Sie doppeldeutige Beweise, wiegen Ihre Beweise ab und notieren Ihr Urteil.</li><li>Ihre Eingaben bleiben nur in diesem Browser auf diesem Gerät gespeichert. Am Ende kopieren Sie alles und geben es ab.</li><li>Ihre Lehrkraft kann auf diesem Gerät sehen, wie weit Sie sind, welche Antworten Sie an den Schlössern gewählt und welche Hilfekarten Sie geöffnet haben. Das steht auch in Ihrer Abgabe.</li></ol>
  <p class="small mut">Zeitplan (90 min): Räume 1–5 je ca. 8 min · Vorzimmer und Waage ca. 20 min · Urteil ca. 30 min</p>
  ${one('name','Name')}<div class="small mut" style="margin-top:10px">Mein Kurs:</div><div class="choice">${['11','12'].map(k=>`<label><input type="radio" name="kurs" value="${k}" ${S.kurs===k?'checked':''}> Deutsch ${k}</label>`).join('')}</div>
  <div class="row"><button class="pri" id="go1">Zum Raumplan →</button></div><p class="msg bad" id="m0"></p></div></div>`,
@@ -176,7 +183,7 @@ const V={
 };
 ROOMS.forEach((r,i)=>V['r'+i]=()=>{const d=S.done.includes(i);return `<div class="fade card"><p class="small mut">Raum ${i+1} · ${r.sub}</p><h2>${r.t}</h2><p><i>${r.scene}</i></p>
  <div class="box"><b>Auftrag:</b> ${r.task}<br><b>Fundorte:</b> ${r.fund}</div>${evid(i)}
- <div class="lock"><h3>Schloss ${i+1}</h3><p>${r.q}</p>${d?`<p class="msg ok">Geöffnet! Ihr Buchstabe: ${letter(i)}</p><p class="small">Prüfcode für Ihre Lehrkraft: <b style="font-size:18px;letter-spacing:.08em">${rcode(i)}</b></p>`:`<p class="small mut" id="lh">${ready(i)?'':'Das Schloss lässt sich erst öffnen, wenn alle drei Beweise (Zitat und Deutung) eingetragen sind.'}</p>
+ <div class="lock"><h3>Schloss ${i+1}</h3><p>${r.q}</p>${d?`<p class="msg ok">Geöffnet! Ihr Buchstabe: ${letter(i)}</p><p class="small">Prüfcode für Ihre Lehrkraft: <b style="font-size:18px;letter-spacing:.08em">${rcode(i)}</b></p>`:`<p class="small mut" id="lh">${lockHint(i)}</p>
  <div class="opts">${r.o.map(o=>{const w=tries(i).some(x=>x[0]===o);return `<button data-ans="${esc(o)}" ${w?'data-wrong="1" disabled':ready(i)?'':'disabled'}>${o}</button>`}).join('')}</div><p class="msg" id="lm"></p>`}</div>
  ${nav(['plan','Raumplan'],d?(i<4?['r'+(i+1),'Raum '+(i+2)]:['door','Zur letzten Tür']):null)}</div>`});
 const HELP=[
@@ -205,7 +212,7 @@ function exportText(){const L=[];const a=(t,x)=>{if(x&&x.trim())L.push(t+': '+x.
  a('  Gegenargument',v('gegen'));a('  Abwägung und Urteil',v('abw'));a('  Fazit: eher',v('fazit'));a('  Ausblick',v('ausblick'));L.push('');L.push('TEXT');L.push(v('text')||'–');L.push('');const body=L.join('\n');return body+'\nPrüfsumme: '+sum(body)+' (nicht verändern)'}
 function render(){letters();if(!S.ok&&S.view!=='gate'){S.view='gate'}const rm=S.view.match(/^r(\d)$/);if(rm&&!S.log.rt[rm[1]]){S.log.rt[rm[1]]=[now(),0];save()}const f=V[S.view]||V.start;app.innerHTML=f();window.scrollTo(0,0)}
 app.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){S.f[k]=e.target.value;save();
- const m=S.view.match(/^r(\d)$/);if(m&&!S.done.includes(+m[1])){const ok=ready(+m[1]);app.querySelectorAll('[data-ans]').forEach(b=>{if(!b.dataset.wrong)b.disabled=!ok});const lh=document.getElementById('lh');if(lh)lh.textContent=ok?'':'Das Schloss lässt sich erst öffnen, wenn alle drei Beweise (Zitat und Deutung) eingetragen sind.'}}
+ const m=S.view.match(/^r(\d)$/);if(m&&!S.done.includes(+m[1])){const ok=ready(+m[1]);app.querySelectorAll('[data-ans]').forEach(b=>{if(!b.dataset.wrong)b.disabled=!ok});const lh=document.getElementById('lh');if(lh)lh.innerHTML=lockHint(+m[1])}}
  if(e.target.id==='name'){S.name=e.target.value;save();letters()}if(e.target.name==='kurs'){S.kurs=e.target.value;save();letters()}});
 app.addEventListener('click',e=>{const b=e.target.closest('button,[data-room]');if(!b)return;
  if(b.dataset.go){S.view=b.dataset.go;save();render();return}
@@ -226,7 +233,7 @@ function pinTry(){const p=document.getElementById('pin');if(H(p.value.trim())===
 function teacher(){const has=S.name||S.log.t0;let h=`<div class="helpnav" style="align-items:center"><h2 style="margin:0">Lehreransicht</h2><button data-close style="margin-left:auto">Schließen</button></div>`;
  if(has){h+=`<p style="margin-top:12px"><b>${esc(S.name)||'–'}</b> · Deutsch ${esc(S.kurs)||'–'}<br>Start ${hm(S.log.t0)} · Bearbeitungszeit ${S.log.t0?mins(S.log.t0,now()):'–'} · jetzt: <b>${esc(where())}</b> · ${S.done.length}/5 Schlösser</p>
  <table class="lk"><tr><th>Raum</th><th>Beweise</th><th>Einordnung</th><th>Schloss (Reihenfolge der Antworten)</th><th>Zeit</th></tr>${ROOMS.map((r,i)=>{const c=einord(i);return `<tr><td>${i+1} ${r.t}</td><td>${full(i)}/3</td><td>S ${c.Strafe} · B ${c.Befreiung} · b ${c.beides}</td><td>${esc(lockLine(i))}${S.done.includes(i)?`<br><span class="mut">Code ${rcode(i)}</span>`:''}</td><td>${roomTime(i)}</td></tr>`}).join('')}</table>
- <p class="small mut">S = Strafe · B = Befreiung · b = beides. Beweise zählen als vollständig, wenn Zitat und Deutung je mindestens 8 Zeichen haben.</p>
+ <p class="small mut">S = Strafe · B = Befreiung · b = beides. Beweise zählen als vollständig, wenn das Zitat Anführungszeichen sowie Seite und Zeile enthält und die Deutung mindestens 6 Wörter hat.</p>
  <table class="lk"><tr><th>Lösungswort</th><td>${S.log.w.length?esc(S.log.w.map(x=>x[0]).join(' → ')):'–'}</td></tr><tr><th>Hilfekarten</th><td>${helps()}</td></tr>
  <tr><th>Vorzimmer</th><td>${filled(VK)}/7 Felder</td></tr><tr><th>Beweis-Waage</th><td>${filled(WK)}/12 Felder · neigt zu: ${esc(v('wneig'))||'–'}</td></tr>
  <tr><th>Urteil</th><td>${args()}/6 Argumente vollständig · Gegenargument ${v('gegen').trim()?'ja':'nein'} · Abwägung ${v('abw').trim()?'ja':'nein'} · Fazit: ${esc(v('fazit'))||'–'}</td></tr><tr><th>Text</th><td>${words()} Wörter</td></tr></table>
