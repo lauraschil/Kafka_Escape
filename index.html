@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eingeschlossen – Escape zu Kafka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, ernst, klar lesbar – ein Arbeitsheft für Oberstufe
+   IDEA: Grundriss von Gregors Zimmer als Spielbrett; jede Station ein Schloss
+   PICTURE: SVG-Grundriss mit Bett, Tisch, Kasten, Tür, Wohnzimmer – offene Stationen hell
+   COLOUR and TYPE: dunkles Tapetengrün, warmes Lampenocker als Akzent; Literata + Inter
+   LAYOUT: eine Spalte, Plan oben, Arbeitsfelder darunter; Kopfzeile Fach · Kurs · Schi */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ec,#141917);--card:light-dark(#ffffff,#1d2421);--ink:light-dark(#18201c,#e8ece9);--mut:light-dark(#55615b,#a3b0a9);--wall:light-dark(#2f3d37,#25302b);--line:light-dark(#c9d0cb,#36423c);--acc:#c98a2b;--ok:#2f7d4f;--bad:#b3352b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:clamp(24px,4vw,32px)}h3{font-size:18px}
+.top{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:center;padding:10px max(5vw,16px);background:var(--wall);color:#e9efe9;font-size:14px}
+.top b{font-weight:600}.letters{display:flex;gap:6px}.letters span{width:30px;height:34px;display:grid;place-items:center;border:1px solid #5d6f66;border-radius:6px;font-family:Literata,serif;font-size:18px}
+.letters span.on{background:var(--acc);border-color:var(--acc);color:#1b1408}
+main{max-width:880px;margin:0 auto;padding:clamp(20px,4vw,44px) max(5vw,16px) 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px);margin:0 0 18px}
+.quote{font-family:Literata,serif;font-size:19px;border-left:4px solid var(--acc);padding:4px 0 4px 16px;margin:18px 0}
+.mut{color:var(--mut)}.small{font-size:14px}
+.box{background:light-dark(#f6f1e6,#2a261d);border-radius:10px;padding:12px 16px;margin:12px 0}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 4px}
+input[type=text],input[type=password],textarea{width:100%;font:16px/1.45 Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fbfcfb,#141917);color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--wall);color:#fff;border-color:var(--wall)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.choice label{font-weight:400;margin:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px}
+.ev{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.lock{border:2px dashed var(--acc);border-radius:12px;padding:16px;margin-top:20px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}
+.msg{margin-top:10px;font-weight:600}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.plan{width:100%;height:auto;display:block;border-radius:14px}
+.plan .st{cursor:pointer}.plan .st:focus{outline:none}.plan .st:focus rect{stroke:var(--acc);stroke-width:4}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.helpnav{display:flex;flex-wrap:wrap;gap:8px}.helpnav button.on{background:var(--acc);border-color:var(--acc);color:#1b1408}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:9}
+.tb{min-height:34px;padding:4px 12px;font-size:13px;background:transparent;color:#e9efe9;border-color:#5d6f66}
+.lk td,.lk th{font-size:14px;text-align:left;padding:6px 6px 6px 0;border-top:1px solid var(--line);vertical-align:top}.lk th{font-weight:600}
+.modal.open{display:flex}.modal .card{max-width:760px;width:100%}
+@media(prefers-reduced-motion:no-preference){.fade{animation:f .35s ease}@keyframes f{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="top"><span id="kopf"><b>Deutsch</b> · Kafka: „Die Verwandlung“ · Schi</span><div style="display:flex;gap:12px;align-items:center"><div class="letters" id="letters" aria-label="Meine Buchstaben"></div><button class="tb" id="lkbtn">Lehrkraft</button></div></div>
+<main id="app"></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="mbody"></div></div>
+<script>
+{
+const KEY='escape-gregor-v1';
+const blank=()=>({view:'start',name:'',kurs:'',done:[],f:{},log:{}});
+let S=blank();
+try{const s=localStorage.getItem(KEY);if(s)S=Object.assign(S,JSON.parse(s))}catch(e){}
+const fixLog=()=>{S.log=Object.assign({a:{},w:[],h:{},rt:{},t0:0},S.log||{})};fixLog();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const H=s=>{let x=5381;for(const c of s)x=((x<<5)+x+c.charCodeAt(0))>>>0;return x};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const v=k=>S.f[k]||'';
+const ROOMS=[
+ {t:'Das Bett',sub:'Gregors Körper',scene:'Sie liegen dort, wo Gregor erwachte. Unter der Bettdecke klemmt ein Zahlenschloss.',
+  task:'Arbeiten Sie heraus, wie Gregor seinen verwandelten Körper erlebt – am Anfang und am Ende des Kapitels.',
+  fund:'S. 5, Z. 2–10 · S. 5, Z. 22–33 · S. 8, Z. 12–23 · S. 17, Z. 33–38',
+  q:'Wie oft versucht Gregor, sich auf die rechte Seite zu werfen?',o:['dreimal','zehnmal','hundertmal','tausendmal'],h:2697664441,l:'TgA=',tip:'S. 5, Z. 28–31'},
+ {t:'Die Musterkollektion',sub:'Beruf, Chef und die Schuld der Eltern',scene:'Auf dem Tisch ist die Musterkollektion von Tuchwaren ausgebreitet – Gregors Arbeit. Die Mappe daneben ist verschlossen.',
+  task:'Arbeiten Sie heraus, was Gregor über seinen Beruf, seinen Chef und die Schuld der Eltern denkt.',
+  fund:'S. 5, Z. 34–41 · S. 6, Z. 5–24 · S. 10, Z. 11–25',
+  q:'Wie lange wird es nach Gregors Schätzung noch dauern, bis die Schuld der Eltern abbezahlt ist?',o:['ein bis zwei Jahre','drei bis vier Jahre','fünf bis sechs Jahre','zehn Jahre'],h:1817834041,l:'RgA=',tip:'S. 6, Z. 20–23'},
+ {t:'Der Wecker',sub:'Zeitdruck und Krankmeldung',scene:'Auf dem Kasten tickt der Wecker. In seinem Gehäuse steckt ein kleines Zahlenrad.',
+  task:'Arbeiten Sie heraus, unter welchem Druck Gregor an diesem Morgen steht und warum er sich nicht krank meldet.',
+  fund:'S. 6, Z. 25 – S. 7, Z. 9 · S. 11, Z. 10–25',
+  q:'Auf welche Uhrzeit war der Wecker gestellt?',o:['auf halb sieben','auf sieben Uhr','auf fünf Uhr','auf vier Uhr'],h:1890709414,l:'TwA=',tip:'S. 6, Z. 28–30'},
+ {t:'Die Tür',sub:'Stimme und Prokurist',scene:'In der Tür zum Wohnzimmer steckt der Schlüssel. Von draußen hört man Stimmen.',
+  task:'Arbeiten Sie heraus, was mit Gregors Stimme geschieht und wie der Prokurist mit ihm spricht.',
+  fund:'S. 7, Z. 15–23 · S. 12, Z. 11–35 · S. 13, Z. 13–23 · S. 13, Z. 32–41',
+  q:'Wie bezeichnet der Prokurist das, was er durch die Tür gehört hat?',o:['eine Kinderstimme','eine Tierstimme','eine fremde Stimme','eine Geisterstimme'],h:347440905,l:'RQA=',tip:'S. 13, Z. 39 f.'},
+ {t:'Das Wohnzimmer',sub:'Gregors Rede und die Reaktion der Familie',scene:'Die Tür ist offen. Gregor lehnt am Türflügel und blickt ins Wohnzimmer, wo Eltern und Prokurist stehen.',
+  task:'Arbeiten Sie heraus, wie Gregor zum Prokuristen spricht und wie die Familie auf seinen Anblick reagiert.',
+  fund:'S. 15, Z. 13–27 · S. 16, Z. 5–39 · S. 18, Z. 19 – S. 19, Z. 33',
+  q:'Womit treibt der Vater Gregor in sein Zimmer zurück?',o:['mit einem Besen','mit Stock und Zeitung','mit einem Stuhl','mit Hut und Mantel'],h:1702684576,l:'RgA=',tip:'S. 18, Z. 23–27'}
+];
+const letter=i=>atob(ROOMS[i].l)[0];
+const now=()=>Date.now();
+const hm=t=>t?new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'–';
+const mins=(a,b)=>a&&b?Math.max(1,Math.round((b-a)/60000))+' min':'–';
+const ALPH='ACEFHKMNPRTWXY34679',SALT='verw-schi-26';
+const code=(s,n)=>{let x=H(SALT+s),o='';for(let k=0;k<n;k++){o+=ALPH[x%19];x=Math.floor(x/19)}return o};
+const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const tries=i=>S.log.a[i]||[];
+const wrongs=i=>tries(i).filter(x=>H(x[0])!==ROOMS[i].h);
+const rcode=i=>code(norm(S.name)+'|'+i+'|'+Math.min(3,wrongs(i).length),4);
+const sum=body=>{const b=body.replace(/\s+/g,'');return code('A'+b,4)+'-'+code('B'+b,4)};
+const VIEWN={start:'Start',plan:'Raumplan',door:'Letzte Tür',vor:'Vorzimmer',waage:'Beweis-Waage',urteil:'Urteil',out:'Schreibaufgabe'};
+const where=()=>/^r\d$/.test(S.view)?'Raum '+(+S.view[1]+1):(VIEWN[S.view]||S.view);
+const full=i=>[1,2,3].filter(n=>v(`r${i}b${n}z`).trim().length>=8&&v(`r${i}b${n}d`).trim().length>=8).length;
+const einord=i=>{const c={Strafe:0,Befreiung:0,beides:0};[1,2,3].forEach(n=>{const e=v(`r${i}b${n}e`);if(e in c)c[e]++});return c};
+const lockLine=i=>{const t=tries(i);if(!t.length)return S.done.includes(i)?'geöffnet':'noch nicht versucht';const w=wrongs(i).length;return t.map(x=>(H(x[0])===ROOMS[i].h?'✓ ':'✗ ')+x[0]).join(' → ')+` (${w} Fehlversuch${w===1?'':'e'})`};
+const roomTime=i=>{const r=S.log.rt[i];return !r?'–':r[1]?mins(r[0],r[1]):'seit '+hm(r[0])};
+const filled=ks=>ks.filter(k=>v(k).trim()).length;
+const VK=['v0a','v0b','v1a','v1b','v2a','v2b','vfaz'];
+const WK=[0,1].flatMap(j=>[1,2,3].flatMap(n=>[`w${j}${n}z`,`w${j}${n}g`]));
+const args=()=>[0,1].flatMap(j=>[1,2,3]).filter((x,k)=>{const j=k<3?0:1,n=k%3+1;return v(`u${j}${n}t`).trim()&&v(`u${j}${n}e`).trim()&&v(`u${j}${n}b`).trim()}).length;
+const words=()=>v('text').trim().split(/\s+/).filter(Boolean).length;
+const helps=()=>{const h=Object.keys(S.log.h).sort();return h.length?h.map(n=>`Hilfe ${n} (${hm(S.log.h[n])})`).join(', '):'keine'};
+const DOUBLE=[['„körperliches Wohlbehagen“','S. 17, Z. 33–38'],['„keine Verantwortung mehr“','S. 13, Z. 18–23'],['„erlösenden starken Stoß“','S. 19, Z. 30–33']];
+const app=document.getElementById('app');
+const fld=(k,lab,rows)=>`<label for="${k}">${lab}</label><textarea id="${k}" data-k="${k}" rows="${rows||3}">${esc(v(k))}</textarea>`;
+const one=(k,lab)=>`<label for="${k}">${lab}</label><input type="text" id="${k}" data-k="${k}" value="${esc(v(k))}">`;
+const radio=(k,opts,lab)=>`<div class="small mut" style="margin-top:8px">${lab}</div><div class="choice">${opts.map(o=>`<label><input type="radio" name="${k}" data-k="${k}" value="${o}" ${v(k)===o?'checked':''}> ${o}</label>`).join('')}</div>`;
+const nav=(a,b)=>`<div class="row">${a?`<button data-go="${a[0]}">← ${a[1]}</button>`:''}${b?`<button class="pri" data-go="${b[0]}">${b[1]} →</button>`:''}</div>`;
+function letters(){document.getElementById('letters').innerHTML=ROOMS.map((r,i)=>`<span class="${S.done.includes(i)?'on':''}">${S.done.includes(i)?letter(i):''}</span>`).join('');
+ const k=S.kurs?`Deutsch ${S.kurs}`:'Deutsch';document.getElementById('kopf').innerHTML=`<b>${k}</b> · Kafka: „Die Verwandlung“ · Schi${S.name?' · '+esc(S.name):''}`}
+function plan(){
+ const pos=[[40,60,170,150],[230,190,170,90],[440,60,140,150],[420,240,170,70],[420,330,170,70]];
+ const lab=['Bett','Musterkollektion','Kasten mit Wecker','Tür','Wohnzimmer'];
+ const st=ROOMS.map((r,i)=>{const [x,y,w,h]=pos[i],open=i===0||S.done.includes(i-1),d=S.done.includes(i);
+  return `<g class="st" tabindex="${open?0:-1}" role="button" aria-label="Raum ${i+1}: ${r.t}${d?' (geöffnet)':open?'':' (noch verschlossen)'}" data-room="${open?i:''}">
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${d?'#c98a2b':open?'#f2efe6':'#3c4b44'}" stroke="${open?'#c98a2b':'#56675f'}" stroke-width="2"/>
+  <text x="${x+w/2}" y="${y+h/2-6}" text-anchor="middle" font-family="Literata,serif" font-size="26" fill="${d||open?'#1b1408':'#9aa9a1'}">${i+1}</text>
+  <text x="${x+w/2}" y="${y+h/2+20}" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" fill="${d||open?'#1b1408':'#9aa9a1'}">${lab[i]}${d?' ✓':''}</text></g>`}).join('');
+ return `<svg class="plan" viewBox="0 0 640 430" role="img" aria-label="Grundriss von Gregors Zimmer">
+ <rect width="640" height="430" fill="#2f3d37"/><rect x="20" y="20" width="600" height="300" fill="#26322d" stroke="#7d8f86" stroke-width="3"/>
+ <rect x="230" y="14" width="180" height="12" fill="#9fb6c4"/><text x="320" y="44" text-anchor="middle" font-size="13" fill="#c9d4ce" font-family="Inter">Fenster</text>
+ <rect x="440" y="318" width="150" height="6" fill="#c98a2b"/>${st}
+ <text x="30" y="410" font-size="13" fill="#c9d4ce" font-family="Inter">Tippen Sie auf eine offene Station. Beginnen Sie am Bett.</text></svg>`}
+function evid(i){return [1,2,3].map(n=>{const k=`r${i}b${n}`;return `<div class="ev"><h3>Beweis ${n}</h3>${fld(k+'z','Zitat mit Seite und Zeile',2)}${fld(k+'d','Deutung: Was bedeutet das für Gregor?',2)}${radio(k+'e',['Strafe','Befreiung','beides'],'spricht für:')}</div>`}).join('')}
+const ready=i=>[1,2,3].every(n=>v(`r${i}b${n}z`).trim().length>=8&&v(`r${i}b${n}d`).trim().length>=8);
+const V={
+ gate:()=>`<div class="fade"><p class="mut small">Ein Escape-Game zu Kafkas „Die Verwandlung“, Kapitel I</p><h1>Eingeschlossen</h1><div class="card" style="max-width:420px"><label for="gpin">Zugangs-PIN (von Ihrer Lehrkraft)</label><input type="password" inputmode="numeric" id="gpin" autocomplete="off"><div class="row"><button class="pri" id="gbtn">Eintreten</button></div><p class="msg bad" id="gm"></p></div></div>`,
+ start:()=>`<div class="fade"><p class="mut small">Ein Escape-Game zu Kafkas „Die Verwandlung“, Kapitel I</p><h1>Eingeschlossen</h1>
+ <p class="quote">„Die Tür wurde noch mit dem Stock zugeschlagen, dann war es endlich still.“ <span class="small mut">(S. 19, Z. 32 f.)</span></p>
+ <div class="card"><p>So endet für Gregor der erste Morgen nach der Verwandlung. Jetzt sitzen Sie in seinem Zimmer fest. Fünf Stationen sind mit einem Schloss gesichert. Wer alle Schlösser öffnet, erhält fünf Buchstaben – sie ergeben das Lösungswort für die letzte Tür.</p>
+ <p><b>Leitfrage:</b> Ist die Verwandlung für Gregor eher eine Strafe oder eher eine Befreiung?</p>
+ <div class="box"><b>Wichtig:</b> Am Ende schreiben Sie einen Text. Was Sie in den Räumen sichern, ist Ihr Material dafür. Wer nur durchklickt, hat am Ende nichts zum Schreiben.</div>
+ <h3>Spielregeln</h3><ol><li>Sie arbeiten allein mit Ihrer Textausgabe (Hamburger Leseheft).</li><li>Lesen Sie in jedem Raum die Fundorte und sichern Sie drei Beweise: Zitat mit Seite und Zeile, Ihre Deutung und Ihre Einordnung.</li><li>Erst wenn alle drei Beweise eingetragen sind, lässt sich das Schloss öffnen. Eine falsche Antwort führt zu einem Tipp.</li><li>Ihre Buchstaben erscheinen oben in der Leiste.</li><li>Hinter der letzten Tür prüfen Sie doppeldeutige Beweise, wiegen Ihre Beweise ab und notieren Ihr Urteil.</li><li>Ihre Eingaben bleiben nur in diesem Browser auf diesem Gerät gespeichert. Am Ende kopieren Sie alles und geben es ab.</li><li>Ihre Lehrkraft kann auf diesem Gerät sehen, wie weit Sie sind, welche Antworten Sie an den Schlössern gewählt und welche Hilfekarten Sie geöffnet haben. Das steht auch in Ihrer Abgabe.</li></ol>
+ <p class="small mut">Zeitplan (90 min): Räume 1–5 je ca. 8 min · Vorzimmer und Waage ca. 20 min · Urteil ca. 30 min</p>
+ ${one('name','Name')}<div class="small mut" style="margin-top:10px">Mein Kurs:</div><div class="choice">${['11','12'].map(k=>`<label><input type="radio" name="kurs" value="${k}" ${S.kurs===k?'checked':''}> Deutsch ${k}</label>`).join('')}</div>
+ <div class="row"><button class="pri" id="go1">Zum Raumplan →</button></div><p class="msg bad" id="m0"></p></div></div>`,
+ plan:()=>`<div class="fade"><h2>Gregors Zimmer</h2><p class="mut">Fünf Stationen, fünf Schlösser.</p>${plan()}
+ <div class="row">${S.done.length===5?`<button class="pri" data-go="door">Zur letzten Tür →</button>`:''}<button data-go="start">← Start</button></div>
+ ${S.done.length?`<p class="small" style="margin-top:16px">Ihre Prüfcodes: ${S.done.slice().sort().map(i=>`Raum ${i+1} <b>${rcode(i)}</b>`).join(' · ')}</p>`:''}
+ <div class="card" style="margin-top:18px"><h3>Zwischenstand abgeben</h3><p class="small">Wenn Ihre Lehrkraft dazu auffordert: Kopieren Sie Ihren Zwischenstand und laden Sie ihn auf der Schulplattform hoch. Verändern Sie den kopierten Text nicht – sonst stimmt die Prüfsumme nicht mehr.</p>
+ <div class="row"><button class="pri" id="copy">Zwischenstand kopieren</button><button id="show">Text anzeigen</button></div><p class="msg" id="cm"></p><div id="exp"></div></div></div>`,
+ door:()=>`<div class="fade card"><h2>Die letzte Tür</h2><p>Alle fünf Schlösser sind offen. Die Tür zum Vorzimmer hat ein Buchstabenschloss. Bilden Sie aus Ihren fünf Buchstaben ein Wort und tippen Sie es ein.</p>
+ <p class="quote">${S.done.map(letter).join(' · ')}</p>${one('word','Lösungswort')}<div class="row"><button class="pri" id="wbtn">Tür öffnen</button><button data-go="plan">← Raumplan</button></div><p class="msg" id="wm"></p></div>`,
+ vor:()=>`<div class="fade card"><h2>Im Vorzimmer: Doppelte Böden</h2><p>Im Vorzimmer liegen drei Beweise, die beide Seiten für sich beanspruchen.</p>
+ <div class="box"><b>Auftrag:</b> Lesen Sie die drei Stellen. Erläutern Sie jeweils, wie man sie als Befreiung und wie man sie als Strafe lesen kann.</div>
+ ${DOUBLE.map((d,i)=>`<div class="ev"><h3>${i+1} ${d[0]} <span class="small mut">${d[1]}</span></h3><div class="two"><div>${fld('v'+i+'a','als Befreiung gelesen …')}</div><div>${fld('v'+i+'b','als Strafe gelesen …')}</div></div></div>`).join('')}
+ <div class="ev">${fld('vfaz','Erläutern Sie, was diese Doppeldeutigkeit über die Frage „Strafe oder Befreiung“ zeigt.',3)}</div>${nav(['plan','Raumplan'],['waage','Zur Beweis-Waage'])}</div>`,
+ waage:()=>`<div class="fade card"><h2>Die Beweis-Waage</h2><div class="box"><b>Auftrag:</b> Wählen Sie aus Ihren 15 Beweisen die drei stärksten für jede Seite aus. Ordnen Sie sie nach Gewicht – der schwerste zuerst – und begründen Sie kurz, warum er so schwer wiegt.</div>
+ <div class="two">${['Strafe','Befreiung'].map((s,j)=>`<div><h3>Für eine ${s}</h3>${[1,2,3].map(n=>fld(`w${j}${n}z`,`${n}. Beweis (Zitat, S./Z.)`,2)+fld(`w${j}${n}g`,'Warum wiegt er so schwer?',2)).join('')}</div>`).join('')}</div>
+ ${radio('wneig',['Strafe','Befreiung','Gleichgewicht'],'Meine Waage neigt sich zu:')}${nav(['vor','Vorzimmer'],['urteil','Zum Urteil'])}</div>`,
+ urteil:()=>`<div class="fade card"><h2>Ihr Urteil</h2><p>Machen Sie aus den Beweisen Ihrer Waage Argumente (These – Erklärung – Beleg). Formulieren Sie so genau, dass Sie daraus Ihren Text schreiben können.</p>
+ <div class="row" style="margin-top:0"><button data-help="1">Hilfekarten</button></div>${fld('einl','Einleitung (Titel, Autor, Situation, Fragestellung) in Stichworten',3)}
+ ${['Strafe','Befreiung'].map((s,j)=>[1,2,3].map(n=>`<div class="ev"><h3>Für eine ${s} spricht … (Argument ${n})</h3>${fld(`u${j}${n}t`,'These',2)}${fld(`u${j}${n}e`,'Erklärung',2)}${one(`u${j}${n}b`,'Beleg (S./Z.)')}</div>`).join('')).join('')}
+ <div class="ev"><h3>Gegenargumente und Urteil</h3><p class="small mut">Greifen Sie das stärkste Argument der Gegenseite auf und ordnen Sie es ein. Nutzen Sie dabei auch Ihre Ergebnisse aus dem Vorzimmer.</p>${fld('gegen','Stärkstes Gegenargument und Einordnung',3)}${fld('abw','Abwägung und Urteil: Was wiegt für Sie schwerer – und warum?',4)}
+ ${radio('fazit',['eine Strafe','eine Befreiung'],'Insgesamt ist die Verwandlung für Gregor eher …')}</div>
+ ${S.kurs==='11'?`<div class="ev"><h3>Ausblick (freiwillig)</h3><p class="small mut">Ihr Urteil stützt sich auf Kapitel I. Wenn Sie die Erzählung zu Ende gelesen haben, können Sie hier in zwei, drei Sätzen notieren, ob das Ende Ihr Urteil bestätigt oder infrage stellt.</p>${fld('ausblick','Ausblick',3)}</div>`:''}
+ ${nav(['waage','Waage'],['out','Zimmer verlassen'])}</div>`,
+ out:()=>`<div class="fade card"><h2>Draußen.</h2><p>Sie haben Gregors Zimmer verlassen. Gregor selbst bleibt eingeschlossen.</p><p>Ihr Lösungswort passt auch zu Kafkas Erzählung: Warum die Verwandlung geschieht und was sie bedeutet, bleibt offen.</p>
+ <h3>Ihre Schreibaufgabe</h3><div class="box">Beurteilen Sie in einem ausformulierten Text, ob die Verwandlung für Gregor eher eine Strafe oder eher eine Befreiung ist. Gliedern Sie jedes Argument in These – Erklärung – Beleg und belegen Sie Ihre Einschätzung mit Textstellen aus Kapitel I.</div>
+ <ul class="small"><li><b>Einleitung:</b> Titel, Autor, Situation (Gregor erwacht als Ungeziefer), Fragestellung.</li><li><b>Hauptteil:</b> zuerst die Seite, die Sie weniger überzeugt, dann die stärkere Seite.</li><li><b>Schluss:</b> Abwägung und eigenes Urteil; greifen Sie Ihr Gegenargument auf.</li></ul>
+ <div class="row" style="margin-top:0"><button data-help="1">Hilfekarten</button></div>${fld('text','Ihr Text',14)}
+ <h3 style="margin-top:22px">Abgeben</h3><p class="small">Tippen Sie auf „Alles kopieren“ und laden Sie den Text unverändert auf der Schulplattform hoch. Am Ende steht eine Prüfsumme: Wird der Text nachträglich verändert, erkennt Ihre Lehrkraft das.</p>
+ <div class="row"><button class="pri" id="copy">Alles kopieren</button><button id="show">Text anzeigen</button><button data-go="urteil">← Urteil</button></div><p class="msg" id="cm"></p><div id="exp"></div>
+ <details style="margin-top:24px"><summary class="small mut">Neu beginnen</summary><p class="small">Löscht alle Eingaben auf diesem Gerät.</p><button id="reset">Alle Eingaben löschen</button></details></div>`
+};
+ROOMS.forEach((r,i)=>V['r'+i]=()=>{const d=S.done.includes(i);return `<div class="fade card"><p class="small mut">Raum ${i+1} · ${r.sub}</p><h2>${r.t}</h2><p><i>${r.scene}</i></p>
+ <div class="box"><b>Auftrag:</b> ${r.task}<br><b>Fundorte:</b> ${r.fund}</div>${evid(i)}
+ <div class="lock"><h3>Schloss ${i+1}</h3><p>${r.q}</p>${d?`<p class="msg ok">Geöffnet! Ihr Buchstabe: ${letter(i)}</p><p class="small">Prüfcode für Ihre Lehrkraft: <b style="font-size:18px;letter-spacing:.08em">${rcode(i)}</b></p>`:`<p class="small mut" id="lh">${ready(i)?'':'Das Schloss lässt sich erst öffnen, wenn alle drei Beweise (Zitat und Deutung) eingetragen sind.'}</p>
+ <div class="opts">${r.o.map(o=>{const w=tries(i).some(x=>x[0]===o);return `<button data-ans="${esc(o)}" ${w?'data-wrong="1" disabled':ready(i)?'':'disabled'}>${o}</button>`}).join('')}</div><p class="msg" id="lm"></p>`}</div>
+ ${nav(['plan','Raumplan'],d?(i<4?['r'+(i+1),'Raum '+(i+2)]:['door','Zur letzten Tür']):null)}</div>`});
+const HELP=[
+ `<h2>Hilfe 1 · Denkanstöße</h2><h3>Leitfragen</h3><ul><li>Was kann Gregor nach der Verwandlung nicht mehr – und was muss er nicht mehr?</li><li>Was denkt Gregor über seinen Beruf, bevor er überhaupt aufstehen will?</li><li>Warum kündigt Gregor nicht, obwohl er seinen Beruf hasst?</li><li>Wie reagieren Prokurist und Familie auf Gregor? Was bedeutet das für ihn?</li><li>Wie reagiert Gregor selbst: verzweifelt, gelassen, erleichtert?</li></ul><h3>Hier lohnt sich das Nachlesen</h3><ul><li>S. 5, Z. 34 – S. 7, Z. 15: Gregors Gedanken über Beruf, Chef und Eltern</li><li>S. 10, Z. 35 – S. 13, Z. 41: der Besuch des Prokuristen</li></ul><h3>Denken Sie an</h3><ul><li>jedes Argument: These – Erklärung – Beleg (Seite, Zeile)</li><li>beide Seiten prüfen, bevor Sie urteilen</li><li>ein begründetes Fazit: Was überwiegt für Sie – und warum?</li></ul>`,
+ `<h2>Hilfe 2 · Gerüst und Belegstellen</h2><table><tr><td><b>Strafe</b></td><td><b>Befreiung</b></td></tr><tr><td>Gregor kann sich nicht mehr verständlich machen: „Das war eine Tierstimme“ (S. 13, Z. 39 f.)</td><td>Gregor wünscht sich schon vorher fort: „Der Teufel soll das alles holen!“ (S. 5, Z. 40 f.)</td></tr><tr><td>Er kann nicht mehr arbeiten, muss aber die „Schuld der Eltern“ abzahlen (S. 6, Z. 21).</td><td>Er plant längst den „große[n] Schnitt“ (S. 6, Z. 23).</td></tr><tr><td>Weitere Stellen prüfen: S. 8, Z. 15 f. (Beinchen) · S. 12, Z. 27 (seine Stellung)</td><td>Weitere Stellen prüfen: S. 5, Z. 37 ff. (Zuganschlüsse, Essen) · S. 6, Z. 38 (Zug um fünf Uhr)</td></tr></table>
+ <h3 style="margin-top:14px">Jedes Argument so aufbauen</h3><ul><li><b>These:</b> Was behaupten Sie?</li><li><b>Erklärung:</b> Warum ist das so? Was bedeutet es für Gregor?</li><li><b>Beleg:</b> Welche Textstelle zeigt das? (Zitat mit Seite und Zeile)</li></ul>`,
+ `<h2>Hilfe 3 · Formulierungshilfen</h2><h3>Einleitung</h3><p><i>In Franz Kafkas Erzählung „Die Verwandlung“ erwacht Gregor Samsa eines Morgens als „ungeheueres Ungeziefer“. Im Folgenden wird beurteilt, ob diese Verwandlung für ihn eher eine Strafe oder eher eine Befreiung darstellt.</i></p>
+ <h3>Musterargument (Strafe)</h3><p><b>These:</b> <i>Für eine Strafe spricht, dass Gregor sich nicht mehr verständlich machen kann.</i><br><b>Erklärung:</b> <i>Er glaubt zwar, klar zu sprechen, doch die anderen hören nur Laute. Damit verliert er die Möglichkeit, sich zu rechtfertigen, und ist dem Prokuristen und seiner Familie ausgeliefert.</i><br><b>Beleg:</b> <i>Der Prokurist stellt fest: „Das war eine Tierstimme“ (S. 13, Z. 39 f.).</i></p>
+ <h3>Ihr Gegenargument (Befreiung) – ergänzen Sie</h3><p><i>Andererseits lässt sich die Verwandlung als Befreiung deuten, denn … / Das bedeutet, dass Gregor … / So denkt Gregor: „…“ (S. …, Z. …).</i> Tipp: S. 5, Z. 40 f. oder S. 6, Z. 23</p>
+ <h3>Satzanfänge</h3><ul><li>Wägt man beide Seiten ab, so …</li><li>Schwerer wiegt für mich, dass …, weil …</li><li>Zwar …, aber … / Einerseits …, andererseits …</li><li>Insgesamt erscheint mir die Verwandlung eher als …, da …</li><li>Kafka lässt diese Frage offen. Dadurch …</li></ul><p class="small"><b>Wortspeicher:</b> Zwang · Pflicht · Schuld · Kontrollverlust · Bloßstellung · Ausgrenzung · Ohnmacht · Ausweg · Flucht · Entlastung · Erleichterung</p>`];
+const modal=document.getElementById('modal'),mb=document.getElementById('mbody');
+function help(n){if(!TM&&!S.log.h[n]){S.log.h[n]=now();save()}mb.innerHTML=`<div class="helpnav">${[1,2,3].map(k=>`<button data-h="${k}" class="${k==n?'on':''}">Hilfe ${k}</button>`).join('')}<button data-close style="margin-left:auto">Schließen</button></div><div style="margin-top:14px">${HELP[n-1]}</div>`;modal.classList.add('open')}
+modal.addEventListener('click',e=>{const t=e.target.closest('button');if(e.target===modal||t?.hasAttribute('data-close')){modal.classList.remove('open');TM=false}else if(t?.dataset.h)help(+t.dataset.h)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){modal.classList.remove('open');TM=false}});
+function exportText(){const L=[];const a=(t,x)=>{if(x&&x.trim())L.push(t+': '+x.trim())};const fin=S.view==='out';
+ L.push('Escape „Eingeschlossen“ – Kafka, Die Verwandlung · '+(fin?'ABGABE':'ZWISCHENSTAND'),'Name: '+(S.name||'–')+' · Kurs: Deutsch '+(S.kurs||'–'),
+ 'Stand: '+new Date().toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' · Start: '+hm(S.log.t0)+' · Bearbeitungszeit: '+(S.log.t0?mins(S.log.t0,now()):'–'),'',
+ 'ÜBERSICHT','  Fortschritt: '+S.done.length+'/5 Schlösser · aktuelle Station: '+where());
+ ROOMS.forEach((r,i)=>L.push(`  Raum ${i+1} (${r.t}): Beweise ${full(i)}/3 · Schloss: ${lockLine(i)} · Zeit: ${roomTime(i)}${S.done.includes(i)?' · Prüfcode '+rcode(i):''}`));
+ L.push('  Lösungswort-Versuche: '+(S.log.w.length?S.log.w.map(x=>x[0]).join(' → '):'–'),'  Hilfekarten: '+helps(),
+ '  Vorzimmer: '+filled(VK)+'/7 Felder · Waage: '+filled(WK)+'/12 Felder, neigt zu: '+(v('wneig')||'–')+' · Urteil: '+args()+'/6 Argumente vollständig, Fazit: '+(v('fazit')||'–')+' · Text: '+words()+' Wörter','');
+ ROOMS.forEach((r,i)=>{L.push(`RAUM ${i+1}: ${r.t}`);[1,2,3].forEach(n=>{const k=`r${i}b${n}`;a(`  Beweis ${n} – Zitat`,v(k+'z'));a('    Deutung',v(k+'d'));a('    spricht für',v(k+'e'))});L.push('')});
+ L.push('VORZIMMER');DOUBLE.forEach((d,i)=>{L.push('  '+d[0]+' ('+d[1]+')');a('    als Befreiung',v('v'+i+'a'));a('    als Strafe',v('v'+i+'b'))});a('  Doppeldeutigkeit',v('vfaz'));L.push('');
+ L.push('BEWEIS-WAAGE');['Strafe','Befreiung'].forEach((s,j)=>{L.push('  Für eine '+s);[1,2,3].forEach(n=>{a(`    ${n}. Beweis`,v(`w${j}${n}z`));a('       Gewicht',v(`w${j}${n}g`))})});a('  Waage neigt sich zu',v('wneig'));L.push('');
+ L.push('URTEIL');a('  Einleitung',v('einl'));['Strafe','Befreiung'].forEach((s,j)=>[1,2,3].forEach(n=>{if(v(`u${j}${n}t`)||v(`u${j}${n}e`)){L.push(`  Für eine ${s} – Argument ${n}`);a('    These',v(`u${j}${n}t`));a('    Erklärung',v(`u${j}${n}e`));a('    Beleg',v(`u${j}${n}b`))}}));
+ a('  Gegenargument',v('gegen'));a('  Abwägung und Urteil',v('abw'));a('  Fazit: eher',v('fazit'));a('  Ausblick',v('ausblick'));L.push('');L.push('TEXT');L.push(v('text')||'–');L.push('');const body=L.join('\n');return body+'\nPrüfsumme: '+sum(body)+' (nicht verändern)'}
+function render(){letters();if(!S.ok&&S.view!=='gate'){S.view='gate'}const rm=S.view.match(/^r(\d)$/);if(rm&&!S.log.rt[rm[1]]){S.log.rt[rm[1]]=[now(),0];save()}const f=V[S.view]||V.start;app.innerHTML=f();window.scrollTo(0,0)}
+app.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){S.f[k]=e.target.value;save();
+ const m=S.view.match(/^r(\d)$/);if(m&&!S.done.includes(+m[1])){const ok=ready(+m[1]);app.querySelectorAll('[data-ans]').forEach(b=>{if(!b.dataset.wrong)b.disabled=!ok});const lh=document.getElementById('lh');if(lh)lh.textContent=ok?'':'Das Schloss lässt sich erst öffnen, wenn alle drei Beweise (Zitat und Deutung) eingetragen sind.'}}
+ if(e.target.id==='name'){S.name=e.target.value;save();letters()}if(e.target.name==='kurs'){S.kurs=e.target.value;save();letters()}});
+app.addEventListener('click',e=>{const b=e.target.closest('button,[data-room]');if(!b)return;
+ if(b.dataset.go){S.view=b.dataset.go;save();render();return}
+ if(b.dataset.room!==undefined&&b.dataset.room!==''){S.view='r'+b.dataset.room;save();render();return}
+ if(b.dataset.help){help(1);return}
+ if(b.dataset.ans){const i=+S.view.slice(1),r=ROOMS[i],m=document.getElementById('lm');
+  (S.log.a[i]=S.log.a[i]||[]).push([b.dataset.ans,now()]);if(H(b.dataset.ans)===r.h){S.done.push(i);if(S.log.rt[i])S.log.rt[i][1]=now();save();render()}else{save();b.disabled=true;b.dataset.wrong=1;m.className='msg bad';m.textContent=`Das Schloss bleibt zu. Tipp: Lesen Sie noch einmal ${r.tip}.`}return}
+ if(b.id==='gbtn'){gate();return}
+ if(b.id==='go1'){if(!S.name.trim()||!S.kurs){document.getElementById('m0').textContent='Bitte tragen Sie Ihren Namen ein und wählen Sie Ihren Kurs.';return}if(!S.log.t0)S.log.t0=now();S.view='plan';save();render();return}
+ if(b.id==='wbtn'){const w=(v('word')||'').trim().toUpperCase(),m=document.getElementById('wm');if(w){S.log.w.push([w,now()]);save()}if(H(w)===230434163){S.view='vor';save();render()}else{m.className='msg bad';m.textContent='Die Tür bleibt zu. Tipp: Verwenden Sie alle fünf Buchstaben genau einmal.'}return}
+ if(b.id==='copy'){const t=exportText(),m=document.getElementById('cm');try{navigator.clipboard.writeText(t).then(()=>{m.className='msg ok';m.textContent='Kopiert. Fügen Sie den Text jetzt unverändert in Ihre Abgabe ein.'},()=>{showExp();m.textContent='Kopieren nicht möglich – markieren Sie den Text unten und kopieren Sie ihn selbst.'})}catch(x){showExp()}return}
+ if(b.id==='show'){showExp();return}
+ if(b.id==='reset'){if(b.dataset.sure){S=blank();S.ok=1;fixLog();save();render()}else{b.dataset.sure=1;b.textContent='Wirklich alles löschen? Nochmal tippen'}return}});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gpin'){gate();return}const g=e.target.closest('[data-room]');if(g&&(e.key==='Enter'||e.key===' ')&&g.dataset.room!==''){e.preventDefault();S.view='r'+g.dataset.room;save();render()}});
+let TM=false;const PINH=2088542361;
+function pinDlg(){mb.innerHTML=`<h2>Lehreransicht</h2><label for="pin">PIN</label><input type="password" inputmode="numeric" id="pin" autocomplete="off" style="max-width:200px"><div class="row"><button class="pri" id="pinOk">Öffnen</button><button data-close>Abbrechen</button></div><p class="msg bad" id="pinM"></p>`;modal.classList.add('open');setTimeout(()=>document.getElementById('pin')?.focus(),50)}
+function pinTry(){const p=document.getElementById('pin');if(H(p.value.trim())===PINH){TM=true;teacher()}else{p.value='';document.getElementById('pinM').textContent='Falsche PIN.'}}
+function teacher(){const has=S.name||S.log.t0;let h=`<div class="helpnav" style="align-items:center"><h2 style="margin:0">Lehreransicht</h2><button data-close style="margin-left:auto">Schließen</button></div>`;
+ if(has){h+=`<p style="margin-top:12px"><b>${esc(S.name)||'–'}</b> · Deutsch ${esc(S.kurs)||'–'}<br>Start ${hm(S.log.t0)} · Bearbeitungszeit ${S.log.t0?mins(S.log.t0,now()):'–'} · jetzt: <b>${esc(where())}</b> · ${S.done.length}/5 Schlösser</p>
+ <table class="lk"><tr><th>Raum</th><th>Beweise</th><th>Einordnung</th><th>Schloss (Reihenfolge der Antworten)</th><th>Zeit</th></tr>${ROOMS.map((r,i)=>{const c=einord(i);return `<tr><td>${i+1} ${r.t}</td><td>${full(i)}/3</td><td>S ${c.Strafe} · B ${c.Befreiung} · b ${c.beides}</td><td>${esc(lockLine(i))}${S.done.includes(i)?`<br><span class="mut">Code ${rcode(i)}</span>`:''}</td><td>${roomTime(i)}</td></tr>`}).join('')}</table>
+ <p class="small mut">S = Strafe · B = Befreiung · b = beides. Beweise zählen als vollständig, wenn Zitat und Deutung je mindestens 8 Zeichen haben.</p>
+ <table class="lk"><tr><th>Lösungswort</th><td>${S.log.w.length?esc(S.log.w.map(x=>x[0]).join(' → ')):'–'}</td></tr><tr><th>Hilfekarten</th><td>${helps()}</td></tr>
+ <tr><th>Vorzimmer</th><td>${filled(VK)}/7 Felder</td></tr><tr><th>Beweis-Waage</th><td>${filled(WK)}/12 Felder · neigt zu: ${esc(v('wneig'))||'–'}</td></tr>
+ <tr><th>Urteil</th><td>${args()}/6 Argumente vollständig · Gegenargument ${v('gegen').trim()?'ja':'nein'} · Abwägung ${v('abw').trim()?'ja':'nein'} · Fazit: ${esc(v('fazit'))||'–'}</td></tr><tr><th>Text</th><td>${words()} Wörter</td></tr></table>
+ <div class="row"><button id="tAll">Alle Einträge lesen</button></div><div id="tExp"></div>`}
+ else h+=`<p class="mut" style="margin-top:12px">Auf diesem Gerät wurde das Escape noch nicht begonnen.</p>`;
+ h+=`<h3 style="margin-top:22px">Prüfcode kontrollieren</h3><p class="small mut">Name genau so, wie die Schülerin oder der Schüler ihn eingetragen hat.</p><div class="two"><div><label for="tName">Name</label><input type="text" id="tName" autocomplete="off"></div><div><label for="tCode">Prüfcode</label><input type="text" id="tCode" autocomplete="off" autocapitalize="characters"></div></div><div class="row"><button id="tChk">Prüfen</button></div><p class="msg" id="tR1"></p>
+ <h3 style="margin-top:22px">Abgabe kontrollieren</h3><p class="small mut">Fügen Sie eine kopierte Abgabe vollständig ein. Die Prüfsumme zeigt, ob der Text nachträglich verändert wurde.</p><textarea id="tRep" rows="5"></textarea><div class="row"><button id="tRepChk">Prüfen</button></div><p class="msg" id="tR2"></p>`;
+ mb.innerHTML=h;modal.classList.add('open')}
+function chkCode(){const n=norm(document.getElementById('tName').value),c=document.getElementById('tCode').value.toUpperCase().replace(/\s/g,''),m=document.getElementById('tR1');
+ for(let i=0;i<5;i++)for(let w=0;w<4;w++)if(code(n+'|'+i+'|'+w,4)===c){m.className='msg ok';m.textContent=`Gültig: Raum ${i+1} geöffnet, ${w===3?'3 (alle)':w} Fehlversuch${w===1?'':'e'}.`;return}
+ m.className='msg bad';m.textContent='Der Code passt nicht zu diesem Namen.'}
+function chkRep(){const t=document.getElementById('tRep').value,m=document.getElementById('tR2'),k=t.lastIndexOf('Prüfsumme:');
+ if(k<0){m.className='msg bad';m.textContent='Keine Prüfsumme gefunden. Die Abgabe ist unvollständig.';return}
+ const c=(t.slice(k+10).trim().split(/\s/)[0]||'').toUpperCase();if(sum(t.slice(0,k))===c){m.className='msg ok';m.textContent='Unverändert: Die Abgabe stammt so aus dem Escape.'}else{m.className='msg bad';m.textContent='Verändert: Der Text wurde nach dem Kopieren bearbeitet oder ist unvollständig.'}}
+document.getElementById('lkbtn').addEventListener('click',()=>TM?teacher():pinDlg());
+modal.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='pinOk')pinTry();else if(t.id==='tChk')chkCode();else if(t.id==='tRepChk')chkRep();else if(t.id==='tAll'){document.getElementById('tExp').innerHTML=`<textarea readonly rows="16" style="margin-top:12px">${esc(exportText())}</textarea>`}});
+modal.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pin')pinTry()});
+function gate(){const p=document.getElementById('gpin');if(H(p.value.trim())===2088298258){S.ok=1;S.view='start';save();render()}else{p.value='';document.getElementById('gm').textContent='Die PIN stimmt nicht.'}}
+function showExp(){document.getElementById('exp').innerHTML=`<textarea readonly rows="16" style="margin-top:12px">${esc(exportText())}</textarea>`}
+render();
+}
+</script>
+</body>
+</html>
