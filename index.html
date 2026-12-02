@@ -101,12 +101,12 @@ const rcode=i=>code(norm(S.name)+'|'+i+'|'+Math.min(3,wrongs(i).length),4);
 const sum=body=>{const b=body.replace(/\s+/g,'');return code('A'+b,4)+'-'+code('B'+b,4)};
 const VIEWN={start:'Start',plan:'Raumplan',door:'Letzte Tür',vor:'Vorzimmer',waage:'Beweis-Waage',urteil:'Urteil',out:'Schreibaufgabe'};
 const where=()=>/^r\d$/.test(S.view)?'Raum '+(+S.view[1]+1):(VIEWN[S.view]||S.view);
-const zOk=t=>/[„“”"»«]/.test(t)&&/S\.\s*\d/.test(t)&&/Z\.\s*\d/.test(t);
+const zOk=t=>/[„“”"»«‚‘’'‹›`´]/.test(t)&&/(^|[^a-zäöüß])(s\.?|seite)\s*\d/i.test(t)&&/(^|[^a-zäöüß])(z\.?|zeilen?)\s*\d/i.test(t);
 const dOk=t=>t.trim().split(/\s+/).filter(w=>/[A-Za-zÄÖÜäöüß]/.test(w)).length>=6;
 const bOk=(i,n)=>zOk(v(`r${i}b${n}z`))&&dOk(v(`r${i}b${n}d`));
 const full=i=>[1,2,3].filter(n=>bOk(i,n)).length;
 const missing=i=>{const m=[];[1,2,3].forEach(n=>{const z=v(`r${i}b${n}z`),d=v(`r${i}b${n}d`);
- if(!zOk(z))m.push(`Beweis ${n} – Zitat: in Anführungszeichen und mit Seite und Zeile, z. B. „…“ (S. 5, Z. 3 f.)`);
+ if(!zOk(z)){const f=[];if(!/[„“”"»«‚‘’'‹›`´]/.test(z))f.push('Anführungszeichen');if(!/(^|[^a-zäöüß])(s\.?|seite)\s*\d/i.test(z))f.push('Seite (S. …)');if(!/(^|[^a-zäöüß])(z\.?|zeilen?)\s*\d/i.test(z))f.push('Zeile (Z. …)');m.push(`Beweis ${n} – Zitat: es fehlt ${f.join(', ')} – Beispiel: „…“ (S. 5, Z. 3 f.)`)}
  if(!dOk(d))m.push(`Beweis ${n} – Deutung: mindestens ein ganzer Satz (6 Wörter)`)});return m};
 const lockHint=i=>{const m=missing(i);return m.length?'Das Schloss lässt sich erst öffnen, wenn alle drei Beweise vollständig sind. Es fehlt noch:<br>'+m.map(x=>'· '+esc(x)).join('<br>'):''};
 const einord=i=>{const c={Strafe:0,Befreiung:0,beides:0};[1,2,3].forEach(n=>{const e=v(`r${i}b${n}e`);if(e in c)c[e]++});return c};
